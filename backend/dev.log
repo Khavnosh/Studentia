@@ -1,0 +1,14 @@
+
+> backend@0.1.0 dev
+> next dev
+
+▲ Next.js 16.5.0 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.6:3000
+✓ Ready in 1809ms
+✓ Running next.config.ts took 121ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+✓ Generated AGENTS.md for AI agents. Set `agentRules: false` in next.config to disable.
+✓ Generated upgrade instructions in AGENTS.md. Set `experimental.agentUpgrade: false` in next.config to disable.

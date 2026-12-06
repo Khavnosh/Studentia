@@ -1,0 +1,36 @@
+- generic [ref=e17]:
+  - complementary [ref=e18]:
+    - generic [ref=e19]: Studentia
+    - navigation [ref=e21]:
+      - link "Dashboard" [ref=e22] [cursor=pointer]:
+        - /url: /dashboard
+      - link "Note Lists" [ref=e23] [cursor=pointer]:
+        - /url: /notes
+      - link "Profile" [ref=e24] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e25]:
+      - paragraph [ref=e26]: student
+      - button "Logout" [ref=e27]
+  - main [ref=e28]:
+    - generic [ref=e29]:
+      - generic [ref=e30]:
+        - generic [ref=e31]:
+          - heading "Dashboard" [level=1] [ref=e32]
+          - paragraph [ref=e33]: Manage your notes, import files, or ask the AI chatbot.
+        - generic [ref=e34]:
+          - button "New Empty Note" [ref=e35]
+          - button "Import File" [ref=e36]
+      - heading "Note Lists" [level=2] [ref=e37]
+      - list [ref=e38]:
+        - listitem [ref=e39]:
+          - button [ref=e40]:
+            - heading "Distributed Systems — Lecture 1" [level=3] [ref=e41]
+            - paragraph [ref=e42]: "Key concepts: replication, partitioning, consistency models..."
+            - paragraph [ref=e43]: Updated 1/12/2025
+          - button "Delete" [ref=e44]
+        - listitem [ref=e45]:
+          - button [ref=e46]:
+            - heading "Cloud Service Final Assignment" [level=3] [ref=e47]
+            - paragraph [ref=e48]: "Architecture: Vercel frontend, Render backend, Supabase DB..."
+            - paragraph [ref=e49]: Updated 1/16/2025
+          - button "Delete" [ref=e50]
