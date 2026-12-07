@@ -1,0 +1,15 @@
+# Prometheus scrape config for Studentia backend.
+# Start stack: docker compose -f monitoring/docker-compose.yml up -d
+# Backend must expose GET /metrics (default host.docker.internal:3000).
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: studentia-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['host.docker.internal:3000']
+        labels:
+          app: studentia-backend

@@ -7,6 +7,7 @@ import {
   isGeminiConfigured,
 } from '@/lib/gemini'
 import { htmlToPlainText } from '@/lib/rag'
+import { chatRequestsTotal, chatRetrievedNotes } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -45,6 +46,8 @@ export async function POST(req: Request) {
         .map((r) => `# ${r.note.title}\n${htmlToPlainText(r.note.content)}`)
         .join('\n\n')
       const reply = await generateReply(question, context)
+      chatRequestsTotal.inc({ source: 'gemini' })
+      chatRetrievedNotes.observe(ranked.length)
       return corsJson({ reply, source: 'gemini', retrieved: ranked.length })
     } catch (err) {
       console.error('Gemini pipeline failed, falling back:', err)
@@ -57,6 +60,8 @@ export async function POST(req: Request) {
     .map((r) => `# ${r.note.title}\n${htmlToPlainText(r.note.content)}`)
     .join('\n\n')
   const reply = generateSimulatedReply(question, context, ranked.length > 0)
+  chatRequestsTotal.inc({ source: 'simulated' })
+  chatRetrievedNotes.observe(ranked.length)
   return corsJson({ reply, source: 'simulated', retrieved: ranked.length })
 }
 

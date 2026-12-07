@@ -3,6 +3,7 @@ import { getTokenFromRequest } from '@/lib/auth'
 import type { Note } from '@/lib/types'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
 import { indexNoteEmbedding } from '@/lib/rag'
+import { notesEventsTotal } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -33,5 +34,6 @@ export async function POST(req: Request) {
   }
   await createNote(note)
   await indexNoteEmbedding(note)
+  notesEventsTotal.inc({ event: 'create' })
   return corsJson(note, 201)
 }

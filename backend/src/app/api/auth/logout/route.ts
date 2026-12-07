@@ -1,6 +1,7 @@
 import { corsJson, handlePreflight } from '@/lib/cors'
 import { getTokenFromRequest } from '@/lib/auth'
 import { isSupabaseAuthConfigured, supabaseSignOut } from '@/lib/supabaseAuth'
+import { authEventsTotal } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -15,5 +16,6 @@ export async function POST(req: Request) {
   }
 
   getTokenFromRequest(req)
+  authEventsTotal.inc({ event: 'logout', result: 'ok' })
   return corsJson({ ok: true })
 }

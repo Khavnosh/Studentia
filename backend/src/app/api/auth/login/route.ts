@@ -8,6 +8,7 @@ import {
   mapAuthError,
   supabaseSignIn,
 } from '@/lib/supabaseAuth'
+import { authEventsTotal } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -27,7 +28,10 @@ export async function POST(req: Request) {
     const profile =
       (await findUserByUsername(username)) ?? (await findUserByEmail(username))
     const email = profile?.email ?? (username.includes('@') ? username : null)
-    if (!email) return corsError('Invalid login information', 401)
+    if (!email) {
+      authEventsTotal.inc({ event: 'login', result: 'invalid' })
+      return corsError('Invalid login information', 401)
+    }
 
     try {
       const auth = await supabaseSignIn({ email, password })
@@ -43,9 +47,11 @@ export async function POST(req: Request) {
         })
       }
       const publicUser = toPublicUser(user)
+      authEventsTotal.inc({ event: 'login', result: 'ok' })
       return corsJson({ user: publicUser, token: signToken(publicUser) })
     } catch (err) {
       const mapped = mapAuthError(err, 'login')
+      authEventsTotal.inc({ event: 'login', result: 'invalid' })
       return corsError(mapped.message, mapped.status)
     }
   }
@@ -53,9 +59,11 @@ export async function POST(req: Request) {
   // ── Local fallback ──────────────────────────────────────────────
   const user = await findUserByUsername(username)
   if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
+    authEventsTotal.inc({ event: 'login', result: 'invalid' })
     return corsError('Invalid login information', 401)
   }
 
   const publicUser = toPublicUser(user)
+  authEventsTotal.inc({ event: 'login', result: 'ok' })
   return corsJson({ user: publicUser, token: signToken(publicUser) })
 }

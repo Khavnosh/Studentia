@@ -8,6 +8,7 @@ import {
   mapAuthError,
   supabaseSignUp,
 } from '@/lib/supabaseAuth'
+import { authEventsTotal } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -30,9 +31,11 @@ export async function POST(req: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return corsError('Invalid email address', 400)
 
   if (await findUserByUsername(username)) {
+    authEventsTotal.inc({ event: 'register', result: 'conflict' })
     return corsError('Username already taken', 409)
   }
   if (await findUserByEmail(email)) {
+    authEventsTotal.inc({ event: 'register', result: 'conflict' })
     return corsError('An account with that email already exists', 409)
   }
 
@@ -50,9 +53,11 @@ export async function POST(req: Request) {
       }
       await createUser(user)
       const publicUser = toPublicUser(user)
+      authEventsTotal.inc({ event: 'register', result: 'ok' })
       return corsJson({ user: publicUser, token: signToken(publicUser) }, 201)
     } catch (err) {
       const mapped = mapAuthError(err, 'signup')
+      authEventsTotal.inc({ event: 'register', result: 'error' })
       return corsError(mapped.message, mapped.status)
     }
   }
@@ -68,5 +73,6 @@ export async function POST(req: Request) {
   await createUser(user)
 
   const publicUser = toPublicUser(user)
+  authEventsTotal.inc({ event: 'register', result: 'ok' })
   return corsJson({ user: publicUser, token: signToken(publicUser) }, 201)
 }
