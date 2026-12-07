@@ -1,16 +1,17 @@
 import { getTokenFromRequest } from '@/lib/auth'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
+import { extractDocxText } from '@/lib/docx'
 
 export async function OPTIONS() {
   return handlePreflight()
 }
 
 const ALLOWED_EXTENSIONS = ['.docx', '.txt', '.md']
+const MAX_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
 
 /**
  * File import (.docx, .txt, .md).
- * For now: .txt/.md are read directly; .docx returns a placeholder.
- * TODO: add a docx parser (e.g. mammoth) when backend is deployed.
+ * Diagram gate: "File Valid?" — type + size checked before parse.
  */
 export async function POST(req: Request) {
   const payload = getTokenFromRequest(req)
@@ -27,16 +28,29 @@ export async function POST(req: Request) {
     return corsError('File type not allowed. Use .docx, .txt or .md', 400)
   }
 
+  if (file.size > MAX_FILE_BYTES) {
+    return corsError('File too large (max 5 MB)', 400)
+  }
+
   const title = file.name.replace(/\.[^.]+$/, '')
 
   if (ext === '.txt' || ext === '.md') {
     const content = await file.text()
-    return corsJson({ title, content })
+    if (!content.trim()) {
+      return corsError('File is empty', 400)
+    }
+    return corsJson({ title, content: content.trim() })
   }
 
-  // .docx — placeholder until a parser is added
-  return corsJson({
-    title,
-    content: `[Imported from ${file.name} — docx parsing not yet implemented]`,
-  })
+  // .docx
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const content = await extractDocxText(buffer)
+    if (!content.trim()) {
+      return corsError('Could not extract any text from this .docx file', 400)
+    }
+    return corsJson({ title, content })
+  } catch {
+    return corsError('Invalid or corrupted .docx file', 400)
+  }
 }

@@ -1,78 +1,75 @@
 import { getTokenFromRequest } from '@/lib/auth'
-import { listNotesByUser } from '@/lib/db'
+import { matchNotesByEmbedding, simulatedEmbed } from '@/lib/db'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
+import {
+  embedText,
+  generateReply,
+  isGeminiConfigured,
+} from '@/lib/gemini'
+import { htmlToPlainText } from '@/lib/rag'
 
 export async function OPTIONS() {
   return handlePreflight()
 }
 
 /**
- * Placeholder chat — simulates the RAG pipeline from the flow diagram:
+ * AI chatbot request — the diagram pipeline:
  *
- *   request → Gemini embed → similarity search (PGVector) → AI query → response
+ *   AI Chatbot Request → Gemini Embed → Similarity Search PGVector → AI Query → Show Response
  *
- * Each step is logged and simulated with lightweight heuristics.
- * TODO: replace with real Gemini + pgvector calls.
+ * When GEMINI_API_KEY is set, embeddings and generation hit the real Gemini API
+ * and retrieval uses stored note embeddings (pgvector when Supabase is on).
+ * Otherwise a local simulated pipeline keeps the app runnable standalone.
  */
 export async function POST(req: Request) {
   const payload = getTokenFromRequest(req)
   if (!payload) return corsError('Unauthorized', 401)
 
   const body = await req.json().catch(() => null)
-  if (!body?.message || typeof body.message !== 'string') {
+  if (!body || typeof body.message !== 'string') {
     return corsError('message is required', 400)
   }
 
   const question = body.message.trim()
   if (!question) return corsError('message is required', 400)
 
-  // ── Step 1: "Gemini embed" (simulated) ──────────────────────────
-  const embedding = simulatedEmbed(question)
+  // ── Step 1: embed the question ───────────────────────────────────
+  // ── Step 2: similarity search over stored note embeddings ────────
+  // ── Step 3: grounded generation ──────────────────────────────────
 
-  // ── Step 2: "Similarity search PGVector" (simulated) ───────────
-  const notes = listNotesByUser(payload.sub)
-  const ranked = notes
-    .map((note) => ({
-      note,
-      score: cosineSimilarity(embedding, simulatedEmbed(`${note.title} ${note.content}`)),
-    }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-
-  // ── Step 3: "AI query" (simulated) ─────────────────────────────
-  const context = ranked.map((r) => `${r.note.title}: ${r.note.content}`).join('\n')
-  const reply = generateReply(question, context, ranked.length > 0)
-
-  return corsJson({ reply })
-}
-
-/** Deterministic pseudo-embedding: character-frequency vector, normalized. */
-function simulatedEmbed(text: string, dims = 32): number[] {
-  const vec = new Array(dims).fill(0)
-  for (let i = 0; i < text.length; i++) {
-    vec[i % dims] += text.charCodeAt(i) / 128
+  if (isGeminiConfigured()) {
+    try {
+      const questionVec = await embedText(question)
+      const ranked = await matchNotesByEmbedding(payload.sub, questionVec, 3)
+      const context = ranked
+        .map((r) => `# ${r.note.title}\n${htmlToPlainText(r.note.content)}`)
+        .join('\n\n')
+      const reply = await generateReply(question, context)
+      return corsJson({ reply, source: 'gemini', retrieved: ranked.length })
+    } catch (err) {
+      console.error('Gemini pipeline failed, falling back:', err)
+      // fall through to simulated path
+    }
   }
-  const mag = Math.sqrt(vec.reduce((s, v) => s + v * v, 0)) || 1
-  return vec.map((v) => v / mag)
+
+  const ranked = await matchNotesByEmbedding(payload.sub, simulatedEmbed(question), 3)
+  const context = ranked
+    .map((r) => `# ${r.note.title}\n${htmlToPlainText(r.note.content)}`)
+    .join('\n\n')
+  const reply = generateSimulatedReply(question, context, ranked.length > 0)
+  return corsJson({ reply, source: 'simulated', retrieved: ranked.length })
 }
 
-function cosineSimilarity(a: number[], b: number[]): number {
-  let dot = 0
-  for (let i = 0; i < a.length; i++) dot += a[i] * b[i]
-  return dot
-}
-
-function generateReply(question: string, context: string, hasContext: boolean): string {
+function generateSimulatedReply(question: string, context: string, hasContext: boolean): string {
   if (!hasContext) {
     return (
       `I searched your notes but found no relevant context for "${question}". ` +
-      `Try creating some notes first, then ask again.`
+      `Add or edit notes and try again.`
     )
   }
   return (
-    `(placeholder AI) Based on your notes, here's what I found about "${question}":\n\n` +
-    `${context.slice(0, 500)}${context.length > 500 ? '...' : ''}\n\n` +
-    `This is a placeholder response. Once the Gemini API is connected, ` +
-    `this will return a real answer grounded in the retrieved context above.`
+    `(simulated AI — set GEMINI_API_KEY for real answers) Based on your notes, ` +
+    `here's what I found about "${question}":\n\n` +
+    `${context.slice(0, 500)}${context.length > 500 ? '...' : ''}`
   )
 }

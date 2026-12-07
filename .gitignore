@@ -1,0 +1,9 @@
+# Local tooling / logs
+.playwright-cli/
+*.log
+smoke-dev*.log
+
+# Env / secrets (also ignored under backend/)
+.env
+.env.*
+!.env.example

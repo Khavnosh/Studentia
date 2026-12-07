@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const payload = getTokenFromRequest(req)
   if (!payload) return corsError('Unauthorized', 401)
 
-  const user = findUserById(payload.sub)
+  const user = await findUserById(payload.sub)
   if (!user) return corsError('User not found', 404)
 
   return corsJson(toPublicUser(user))

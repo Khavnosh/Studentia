@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   }
 
   const { username, password } = body as { username: string; password: string }
-  const user = findUserByUsername(username)
+  const user = await findUserByUsername(username)
 
   if (!user || !verifyPassword(password, user.passwordHash)) {
     return corsError('Invalid login information', 401)

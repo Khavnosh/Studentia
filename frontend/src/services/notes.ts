@@ -1,4 +1,5 @@
 import { api, apiForm } from './api'
+import { htmlToMarkdown } from '../lib/richText'
 import type { ImportFileResult, Note } from '../types'
 
 export async function listNotes(): Promise<Note[]> {
@@ -42,7 +43,8 @@ export async function importFile(file: File): Promise<ImportFileResult> {
 }
 
 export function exportNoteAsMarkdown(note: Note): void {
-  const blob = new Blob([`# ${note.title}\n\n${note.content}`], {
+  const body = htmlToMarkdown(note.content)
+  const blob = new Blob([`# ${note.title}\n\n${body}`], {
     type: 'text/markdown',
   })
   const url = URL.createObjectURL(blob)

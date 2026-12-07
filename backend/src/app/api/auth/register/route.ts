@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (password.length < 6) return corsError('Password must be at least 6 characters', 400)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return corsError('Invalid email address', 400)
 
-  if (findUserByUsername(username)) {
+  if (await findUserByUsername(username)) {
     return corsError('Username already taken', 409)
   }
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     passwordHash: hashPassword(password),
     createdAt: new Date().toISOString(),
   }
-  createUser(user)
+  await createUser(user)
 
   const publicUser = toPublicUser(user)
   return corsJson({ user: publicUser, token: signToken(publicUser) }, 201)
