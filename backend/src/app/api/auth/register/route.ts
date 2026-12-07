@@ -1,8 +1,13 @@
-import { findUserByUsername, createUser } from '@/lib/db'
+import { findUserByUsername, findUserByEmail, createUser } from '@/lib/db'
 import { hashPassword } from '@/lib/password'
 import { signToken } from '@/lib/auth'
 import { toPublicUser, type User } from '@/lib/types'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
+import {
+  isSupabaseAuthConfigured,
+  mapAuthError,
+  supabaseSignUp,
+} from '@/lib/supabaseAuth'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -27,7 +32,32 @@ export async function POST(req: Request) {
   if (await findUserByUsername(username)) {
     return corsError('Username already taken', 409)
   }
+  if (await findUserByEmail(email)) {
+    return corsError('An account with that email already exists', 409)
+  }
 
+  // ── Supabase Auth (diagram: Supabase Auth → PostgreSQL) ─────────
+  if (isSupabaseAuthConfigured()) {
+    try {
+      const authUser = await supabaseSignUp({ email, password, username })
+      const user: User = {
+        id: authUser.id,
+        username,
+        email,
+        // Password lives in Supabase Auth only; hash kept empty for local tooling.
+        passwordHash: '',
+        createdAt: authUser.created_at ?? new Date().toISOString(),
+      }
+      await createUser(user)
+      const publicUser = toPublicUser(user)
+      return corsJson({ user: publicUser, token: signToken(publicUser) }, 201)
+    } catch (err) {
+      const mapped = mapAuthError(err, 'signup')
+      return corsError(mapped.message, mapped.status)
+    }
+  }
+
+  // ── Local fallback (no Supabase) ────────────────────────────────
   const user: User = {
     id: crypto.randomUUID(),
     username,

@@ -1,8 +1,13 @@
-import { findUserByUsername } from '@/lib/db'
+import { findUserByUsername, findUserByEmail, findUserById, createUser } from '@/lib/db'
 import { verifyPassword } from '@/lib/password'
 import { signToken } from '@/lib/auth'
-import { toPublicUser } from '@/lib/types'
+import { toPublicUser, type User } from '@/lib/types'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
+import {
+  isSupabaseAuthConfigured,
+  mapAuthError,
+  supabaseSignIn,
+} from '@/lib/supabaseAuth'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -15,9 +20,39 @@ export async function POST(req: Request) {
   }
 
   const { username, password } = body as { username: string; password: string }
-  const user = await findUserByUsername(username)
 
-  if (!user || !verifyPassword(password, user.passwordHash)) {
+  // ── Supabase Auth ───────────────────────────────────────────────
+  if (isSupabaseAuthConfigured()) {
+    // Username is an app concept; GoTrue signs in with email.
+    const profile =
+      (await findUserByUsername(username)) ?? (await findUserByEmail(username))
+    const email = profile?.email ?? (username.includes('@') ? username : null)
+    if (!email) return corsError('Invalid login information', 401)
+
+    try {
+      const auth = await supabaseSignIn({ email, password })
+      let user = await findUserById(auth.user.id)
+      if (!user) {
+        // First login after enabling Supabase Auth — create the profile row.
+        user = await createUser({
+          id: auth.user.id,
+          username: profile?.username ?? username,
+          email,
+          passwordHash: '',
+          createdAt: auth.user.created_at ?? new Date().toISOString(),
+        })
+      }
+      const publicUser = toPublicUser(user)
+      return corsJson({ user: publicUser, token: signToken(publicUser) })
+    } catch (err) {
+      const mapped = mapAuthError(err, 'login')
+      return corsError(mapped.message, mapped.status)
+    }
+  }
+
+  // ── Local fallback ──────────────────────────────────────────────
+  const user = await findUserByUsername(username)
+  if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
     return corsError('Invalid login information', 401)
   }
 
