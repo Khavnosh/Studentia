@@ -8,7 +8,7 @@
  */
 
 const API_BASE = 'https://api.groq.com/openai/v1'
-const MODEL = process.env.GROQ_GENERATION_MODEL ?? 'llama-3.3-70b-versatile'
+const MODEL = process.env.GROQ_GENERATION_MODEL ?? 'qwen/qwen3.8-27b'
 
 export function isGroqConfigured(): boolean {
   return Boolean(process.env.GROQ_API_KEY)

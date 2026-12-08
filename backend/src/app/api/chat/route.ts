@@ -70,7 +70,7 @@ export const POST = instrument('/api/chat', 'POST', async (req: Request) => {
   const reply = generateSimulatedReply(question, context, ranked.length > 0)
   chatRequestsTotal.inc({ source: 'simulated' })
   chatRetrievedNotes.observe(ranked.length)
-  return corsJson({ reply, source: 'simulated', retrieved: ranked.length })
+  return corsJson({ reply, source: 'simulated', retrieved: ranked.length, debug: { gemini: isGeminiConfigured(), groq: isGroqConfigured() } })
 })
 
 function generateSimulatedReply(question: string, context: string, hasContext: boolean): string {
