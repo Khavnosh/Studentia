@@ -8,13 +8,13 @@ import {
   mapAuthError,
   supabaseSignUp,
 } from '@/lib/supabaseAuth'
-import { authEventsTotal } from '@/lib/metrics'
+import { authEventsTotal, instrument } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
 }
 
-export async function POST(req: Request) {
+export const POST = instrument('/api/auth/register', 'POST', async (req: Request) => {
   const body = await req.json().catch(() => null)
   if (!body?.username || !body?.password || !body?.email) {
     return corsError('Username, password and email are required', 400)
@@ -75,4 +75,4 @@ export async function POST(req: Request) {
   const publicUser = toPublicUser(user)
   authEventsTotal.inc({ event: 'register', result: 'ok' })
   return corsJson({ user: publicUser, token: signToken(publicUser) }, 201)
-}
+})

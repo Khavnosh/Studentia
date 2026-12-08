@@ -3,19 +3,19 @@ import { getTokenFromRequest } from '@/lib/auth'
 import type { Note } from '@/lib/types'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
 import { indexNoteEmbedding } from '@/lib/rag'
-import { notesEventsTotal } from '@/lib/metrics'
+import { notesEventsTotal, instrument } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
 }
 
-export async function GET(req: Request) {
+export const GET = instrument('/api/notes', 'GET', async (req: Request) => {
   const payload = getTokenFromRequest(req)
   if (!payload) return corsError('Unauthorized', 401)
   return corsJson(await listNotesByUser(payload.sub))
-}
+})
 
-export async function POST(req: Request) {
+export const POST = instrument('/api/notes', 'POST', async (req: Request) => {
   const payload = getTokenFromRequest(req)
   if (!payload) return corsError('Unauthorized', 401)
 
@@ -36,4 +36,4 @@ export async function POST(req: Request) {
   await indexNoteEmbedding(note)
   notesEventsTotal.inc({ event: 'create' })
   return corsJson(note, 201)
-}
+})

@@ -1,6 +1,7 @@
 import { getTokenFromRequest } from '@/lib/auth'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
 import { extractDocxText } from '@/lib/docx'
+import { instrument } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -13,7 +14,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
  * File import (.docx, .txt, .md).
  * Diagram gate: "File Valid?" — type + size checked before parse.
  */
-export async function POST(req: Request) {
+export const POST = instrument('/api/notes/import', 'POST', async (req: Request) => {
   const payload = getTokenFromRequest(req)
   if (!payload) return corsError('Unauthorized', 401)
 
@@ -53,4 +54,4 @@ export async function POST(req: Request) {
   } catch {
     return corsError('Invalid or corrupted .docx file', 400)
   }
-}
+})

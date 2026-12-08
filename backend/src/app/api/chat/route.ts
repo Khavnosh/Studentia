@@ -7,7 +7,7 @@ import {
   isGeminiConfigured,
 } from '@/lib/gemini'
 import { htmlToPlainText } from '@/lib/rag'
-import { chatRequestsTotal, chatRetrievedNotes } from '@/lib/metrics'
+import { chatRequestsTotal, chatRetrievedNotes, instrument } from '@/lib/metrics'
 
 export async function OPTIONS() {
   return handlePreflight()
@@ -22,7 +22,7 @@ export async function OPTIONS() {
  * and retrieval uses stored note embeddings (pgvector when Supabase is on).
  * Otherwise a local simulated pipeline keeps the app runnable standalone.
  */
-export async function POST(req: Request) {
+export const POST = instrument('/api/chat', 'POST', async (req: Request) => {
   const payload = getTokenFromRequest(req)
   if (!payload) return corsError('Unauthorized', 401)
 
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
   chatRequestsTotal.inc({ source: 'simulated' })
   chatRetrievedNotes.observe(ranked.length)
   return corsJson({ reply, source: 'simulated', retrieved: ranked.length })
-}
+})
 
 function generateSimulatedReply(question: string, context: string, hasContext: boolean): string {
   if (!hasContext) {

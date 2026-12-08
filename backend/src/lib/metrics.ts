@@ -60,22 +60,22 @@ export async function renderMetrics(): Promise<string> {
   return registry.metrics()
 }
 
-/** Time an API handler and record HTTP metrics. */
-export async function withMetrics<T>(
+/** Wrap a Next.js route handler and record HTTP metrics. */
+export function instrument(
   route: string,
   method: string,
-  fn: () => Promise<T>,
-): Promise<{ result: T; status: number }> {
-  const end = httpRequestDuration.startTimer({ route, method })
-  let status = 200
-  try {
-    const result = await fn()
-    return { result, status }
-  } catch (err) {
-    status = 500
-    throw err
-  } finally {
-    end()
-    httpRequestsTotal.inc({ route, method, status: String(status) })
+  handler: (req: Request, ctx?: unknown) => Promise<Response>,
+) {
+  return async (req: Request, ctx?: unknown): Promise<Response> => {
+    const end = httpRequestDuration.startTimer({ route, method })
+    let status = 500
+    try {
+      const res = await handler(req, ctx)
+      status = res.status
+      return res
+    } finally {
+      end()
+      httpRequestsTotal.inc({ route, method, status: String(status) })
+    }
   }
 }
