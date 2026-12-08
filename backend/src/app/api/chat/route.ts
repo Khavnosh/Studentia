@@ -3,9 +3,13 @@ import { matchNotesByEmbedding, simulatedEmbed } from '@/lib/db'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
 import {
   embedText,
-  generateReply,
+  generateReply as geminiGenerate,
   isGeminiConfigured,
 } from '@/lib/gemini'
+import {
+  generateReply as groqGenerate,
+  isGroqConfigured,
+} from '@/lib/groq'
 import { htmlToPlainText } from '@/lib/rag'
 import { chatRequestsTotal, chatRetrievedNotes, instrument } from '@/lib/metrics'
 
@@ -18,9 +22,8 @@ export async function OPTIONS() {
  *
  *   AI Chatbot Request → Gemini Embed → Similarity Search PGVector → AI Query → Show Response
  *
- * When GEMINI_API_KEY is set, embeddings and generation hit the real Gemini API
- * and retrieval uses stored note embeddings (pgvector when Supabase is on).
- * Otherwise a local simulated pipeline keeps the app runnable standalone.
+ * Embeddings always use Gemini. Generation prefers Groq (fast LPU inference)
+ * when GROQ_API_KEY is set, then falls back to Gemini, then to simulated.
  */
 export const POST = instrument('/api/chat', 'POST', async (req: Request) => {
   const payload = getTokenFromRequest(req)
@@ -34,9 +37,9 @@ export const POST = instrument('/api/chat', 'POST', async (req: Request) => {
   const question = body.message.trim()
   if (!question) return corsError('message is required', 400)
 
-  // ── Step 1: embed the question ───────────────────────────────────
-  // ── Step 2: similarity search over stored note embeddings ────────
-  // ── Step 3: grounded generation ──────────────────────────────────
+  // Step 1: embed the question (Gemini)
+  // Step 2: similarity search over stored note embeddings
+  // Step 3: grounded generation (Groq preferred, Gemini fallback)
 
   if (isGeminiConfigured()) {
     try {
@@ -45,12 +48,17 @@ export const POST = instrument('/api/chat', 'POST', async (req: Request) => {
       const context = ranked
         .map((r) => `# ${r.note.title}\n${htmlToPlainText(r.note.content)}`)
         .join('\n\n')
-      const reply = await generateReply(question, context)
-      chatRequestsTotal.inc({ source: 'gemini' })
+
+      const source = isGroqConfigured() ? 'groq' : 'gemini'
+      const reply = isGroqConfigured()
+        ? await groqGenerate(question, context)
+        : await geminiGenerate(question, context)
+
+      chatRequestsTotal.inc({ source })
       chatRetrievedNotes.observe(ranked.length)
-      return corsJson({ reply, source: 'gemini', retrieved: ranked.length })
+      return corsJson({ reply, source, retrieved: ranked.length })
     } catch (err) {
-      console.error('Gemini pipeline failed, falling back:', err)
+      console.error('AI pipeline failed, falling back:', err)
       // fall through to simulated path
     }
   }
