@@ -1,6 +1,7 @@
 import { Registry, Counter, Histogram, Gauge, collectDefaultMetrics } from '@prometheus-io/client'
+import { pushTimeseries } from 'prometheus-remote-write'
 
-/** App metrics for Prometheus scrape at GET /metrics. */
+/** App metrics registry — used for local Prometheus scrape and Grafana Cloud push. */
 const registry = new Registry()
 collectDefaultMetrics({ register: registry })
 
@@ -56,9 +57,61 @@ export const buildInfo = new Gauge({
 
 buildInfo.set({ app: 'studentia-backend', runtime: process.version }, 1)
 
+/** Prometheus text exposition for GET /metrics (local Docker scrape). */
 export async function renderMetrics(): Promise<string> {
   return registry.metrics()
 }
+
+// --- Grafana Cloud push (remote_write) ---
+
+function grafanaCloudConfig() {
+  const url = process.env.GRAFANA_CLOUD_URL
+  const user = process.env.GRAFANA_CLOUD_USER_ID
+  const apiKey = process.env.GRAFANA_CLOUD_API_KEY
+  if (!url || !user || !apiKey) return null
+  return { url, user, apiKey }
+}
+
+/**
+ * Push the current registry state to Grafana Cloud via Prometheus remote_write.
+ * Fire-and-forget — never blocks or throws to the caller.
+ */
+export async function pushToGrafanaCloud(): Promise<void> {
+  const cfg = grafanaCloudConfig()
+  if (!cfg) return
+
+  try {
+    const json = await registry.getMetricsAsJSON()
+    const timeseries: Array<{
+      labels: { [key: string]: string; __name__: string }
+      samples: Array<{ value: number; timestamp: number }>
+    }> = []
+
+    for (const metric of json) {
+      for (const v of metric.values) {
+        const name = (v as { metricName?: string }).metricName ?? metric.name
+        const labels: { [key: string]: string; __name__: string } = { __name__: name }
+        for (const [k, val] of Object.entries(v.labels ?? {})) {
+          labels[k] = String(val)
+        }
+        timeseries.push({
+          labels,
+          samples: [{ value: v.value, timestamp: Date.now() }],
+        })
+      }
+    }
+
+    await pushTimeseries(timeseries, {
+      url: cfg.url,
+      auth: { username: cfg.user, password: cfg.apiKey },
+      fetch: fetch as unknown as (url: string, init?: unknown) => Promise<{ status: number; statusText: string; text(): Promise<string> }>,
+    })
+  } catch {
+    // Never break the request because metrics push failed.
+  }
+}
+
+// --- Instrumentation wrapper ---
 
 /** Wrap a Next.js route handler and record HTTP metrics. */
 export function instrument(
@@ -76,6 +129,7 @@ export function instrument(
     } finally {
       end()
       httpRequestsTotal.inc({ route, method, status: String(status) })
+      void pushToGrafanaCloud()
     }
   }
 }
