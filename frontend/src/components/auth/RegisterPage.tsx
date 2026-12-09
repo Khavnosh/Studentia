@@ -49,8 +49,12 @@ export function RegisterPage() {
     try {
       await register(username.trim(), email.trim(), password)
       navigate('/dashboard', { replace: true })
-    } catch {
-      setFormError('Registration failed. Please try again.')
+    } catch (err) {
+      setFormError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Registration failed. Please try again.',
+      )
     } finally {
       setSubmitting(false)
     }
