@@ -35,13 +35,9 @@ export function NoteEditorPage() {
       setNote(updated)
       dirtyRef.current = false
       setSaveState('saved')
-    } catch (err) {
+    } catch {
       setSaveState('error')
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Failed to save. Please try again.',
-      )
+      setError('Failed to save. Please try again.')
     }
   }, [note, updateNote])
 

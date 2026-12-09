@@ -1,17 +1,4 @@
-/**
- * API base is resolved at runtime, not build time, so a missing
- * VITE_API_BASE_URL can't silently ship a bundle pointing at localhost.
- */
-function resolveApiBase(): string {
-  const fromEnv = import.meta.env.VITE_API_BASE_URL
-  if (fromEnv) return fromEnv
-  if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
-    return 'http://localhost:3000/api'
-  }
-  return 'https://notescribe-backend.vercel.app/api'
-}
-
-const API_BASE = resolveApiBase()
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
 
 export class ApiError extends Error {
   status: number

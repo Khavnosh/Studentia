@@ -38,12 +38,8 @@ export function LoginPage() {
     try {
       await login(username.trim(), password)
       navigate(from, { replace: true })
-    } catch (err) {
-      setFormError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Invalid login information. Please try again.',
-      )
+    } catch {
+      setFormError('Invalid login information. Please try again.')
     } finally {
       setSubmitting(false)
     }
