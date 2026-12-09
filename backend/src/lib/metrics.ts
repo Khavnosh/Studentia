@@ -1,5 +1,6 @@
 import { Registry, Counter, Histogram, Gauge, collectDefaultMetrics } from '@prometheus-io/client'
 import { pushTimeseries } from 'prometheus-remote-write'
+import { after } from 'next/server'
 
 /** App metrics registry — used for local Prometheus scrape and Grafana Cloud push. */
 const registry = new Registry()
@@ -129,7 +130,9 @@ export function instrument(
     } finally {
       end()
       httpRequestsTotal.inc({ route, method, status: String(status) })
-      void pushToGrafanaCloud()
+      // after() keeps the serverless function alive past the response so the
+      // push actually completes; a bare fire-and-forget gets frozen on Vercel.
+      after(() => pushToGrafanaCloud())
     }
   }
 }
