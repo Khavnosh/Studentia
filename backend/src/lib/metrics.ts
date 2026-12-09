@@ -36,7 +36,7 @@ export const notesEventsTotal = new Counter({
 
 export const chatRequestsTotal = new Counter({
   name: 'studentia_chat_requests_total',
-  help: 'Chat / RAG requests by source (gemini|simulated)',
+  help: 'Chat / RAG requests by source (groq|gemini|simulated)',
   labelNames: ['source'] as const,
   registers: [registry],
 })
