@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { createChatMessage, sendChatMessage } from '../../services/chat'
+import { chatTextToHtml } from '../../lib/richText'
 import type { ChatMessage } from '../../types'
 import { Button } from '../common/Button'
 
@@ -51,13 +52,20 @@ export function ChatPanel({ noteContext }: { noteContext: string }) {
         {messages.map((m) => (
           <div
             key={m.id}
-            className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
+            className={`max-w-[85%] rounded-lg px-3 py-2 text-sm [&_p]:my-0 [&_p+p]:mt-2 [&_code]:rounded [&_code]:bg-black/10 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.85em] [&_strong]:font-semibold ${
               m.role === 'user'
-                ? 'ml-auto bg-indigo-600 text-white'
-                : 'bg-gray-100 text-gray-900'
+                ? 'ml-auto whitespace-pre-wrap bg-indigo-600 text-white'
+                : 'space-y-0 bg-gray-100 leading-relaxed text-gray-900'
             }`}
           >
-            {m.content}
+            {m.role === 'assistant' ? (
+              <div
+                // Model output is escaped + tag-wrapped by chatTextToHtml first.
+                dangerouslySetInnerHTML={{ __html: chatTextToHtml(m.content) }}
+              />
+            ) : (
+              m.content
+            )}
           </div>
         ))}
         {sending && (

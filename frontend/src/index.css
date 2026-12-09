@@ -18,6 +18,15 @@ body {
   border-radius: 0 0 8px 8px;
 }
 
+/* Imported .docx images: fit the page instead of overflowing it. */
+.docs-page img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border-radius: 4px;
+}
+
 .docs-title {
   border-radius: 8px 8px 0 0;
 }

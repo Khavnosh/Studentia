@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import TextAlign from '@tiptap/extension-text-align'
 import Highlight from '@tiptap/extension-highlight'
+import Image from '@tiptap/extension-image'
 
 interface RichTextEditorProps {
   value: string
@@ -183,6 +184,8 @@ export function RichTextEditor({
       }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Highlight,
+      // allowBase64: imported .docx images are inlined as data URIs.
+      Image.configure({ inline: true, allowBase64: true }),
       Placeholder.configure({ placeholder }),
     ],
     content: initialContent(value),

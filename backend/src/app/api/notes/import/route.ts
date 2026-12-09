@@ -1,6 +1,6 @@
 import { getTokenFromRequest } from '@/lib/auth'
 import { corsJson, corsError, handlePreflight } from '@/lib/cors'
-import { extractDocxText } from '@/lib/docx'
+import { extractDocxHtml } from '@/lib/docx'
 import { instrument } from '@/lib/metrics'
 
 export async function OPTIONS() {
@@ -43,12 +43,12 @@ export const POST = instrument('/api/notes/import', 'POST', async (req: Request)
     return corsJson({ title, content: content.trim() })
   }
 
-  // .docx
+  // .docx — keep headings/emphasis/lists/images as HTML for the TipTap editor.
   try {
     const buffer = Buffer.from(await file.arrayBuffer())
-    const content = await extractDocxText(buffer)
-    if (!content.trim()) {
-      return corsError('Could not extract any text from this .docx file', 400)
+    const content = await extractDocxHtml(buffer)
+    if (!content.trim() || !content.replace(/<[^>]+>/g, '').trim()) {
+      return corsError('Could not extract any content from this .docx file', 400)
     }
     return corsJson({ title, content })
   } catch {

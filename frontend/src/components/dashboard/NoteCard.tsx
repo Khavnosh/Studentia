@@ -1,3 +1,4 @@
+import { htmlToPlainText } from '../../lib/richText'
 import type { Note } from '../../types'
 
 interface NoteCardProps {
@@ -18,7 +19,7 @@ export function NoteCard({ note, onOpen, onDelete }: NoteCardProps) {
           {note.title || 'Untitled'}
         </h3>
         <p className="mt-1 line-clamp-2 text-sm text-gray-600">
-          {note.content || 'No content'}
+          {htmlToPlainText(note.content) || 'No content'}
         </p>
         <p className="mt-2 text-xs text-gray-400">
           Updated {new Date(note.updatedAt).toLocaleDateString()}
