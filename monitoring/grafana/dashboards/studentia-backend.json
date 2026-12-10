@@ -14,15 +14,15 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "targets": [
         {
-          "expr": "sum(rate(studentia_http_requests_total[1m])) * 60",
-          "legendFormat": "requests",
+          "expr": "sum(increase(studentia_http_requests_total[15m])) / 15 * 60",
+          "legendFormat": "requests/min",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
-          "custom": { "fillOpacity": 10, "showPoints": "never" }
+          "custom": { "fillOpacity": 10, "showPoints": "always" }
         },
         "overrides": []
       }
@@ -35,7 +35,7 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(studentia_http_request_duration_seconds_bucket[5m])) by (le, route))",
+          "expr": "histogram_quantile(0.95, sum(increase(studentia_http_request_duration_seconds_bucket[30m])) by (le, route))",
           "legendFormat": "{{route}}",
           "refId": "A"
         }
@@ -43,7 +43,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "custom": { "fillOpacity": 10, "showPoints": "never" }
+          "custom": { "fillOpacity": 10, "showPoints": "always" }
         },
         "overrides": []
       }
@@ -56,7 +56,7 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "targets": [
         {
-          "expr": "sum by (status) (increase(studentia_http_requests_total[5m]))",
+          "expr": "sum by (status) (increase(studentia_http_requests_total[30m]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -64,7 +64,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "custom": { "fillOpacity": 15, "showPoints": "never" }
+          "custom": { "fillOpacity": 15, "showPoints": "always" }
         },
         "overrides": [
           {
@@ -90,13 +90,13 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "targets": [
         {
-          "expr": "sum by (event, result) (increase(studentia_auth_events_total[5m]))",
+          "expr": "sum by (event, result) (increase(studentia_auth_events_total[30m]))",
           "legendFormat": "{{event}} / {{result}}",
           "refId": "A"
         }
       ],
       "fieldConfig": {
-        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "showPoints": "never" } },
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "showPoints": "always" } },
         "overrides": []
       }
     },
@@ -108,18 +108,18 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
       "targets": [
         {
-          "expr": "sum by (source) (increase(studentia_chat_requests_total[5m]))",
+          "expr": "sum by (source) (increase(studentia_chat_requests_total[30m]))",
           "legendFormat": "{{source}}",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.5, sum(rate(studentia_chat_retrieved_notes_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.5, sum(increase(studentia_chat_retrieved_notes_bucket[30m])) by (le))",
           "legendFormat": "retrieved p50",
           "refId": "B"
         }
       ],
       "fieldConfig": {
-        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "showPoints": "never" } },
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "showPoints": "always" } },
         "overrides": []
       }
     },
@@ -131,13 +131,13 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
       "targets": [
         {
-          "expr": "sum by (event) (increase(studentia_notes_events_total[5m]))",
+          "expr": "sum by (event) (increase(studentia_notes_events_total[30m]))",
           "legendFormat": "{{event}}",
           "refId": "A"
         }
       ],
       "fieldConfig": {
-        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "showPoints": "never" } },
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "showPoints": "always" } },
         "overrides": []
       }
     },
@@ -149,7 +149,7 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
       "targets": [
         {
-          "expr": "process_resident_memory_bytes",
+          "expr": "last_over_time(process_resident_memory_bytes[30m])",
           "legendFormat": "rss",
           "refId": "A"
         }
@@ -157,7 +157,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "custom": { "fillOpacity": 10, "showPoints": "never" }
+          "custom": { "fillOpacity": 10, "showPoints": "always" }
         },
         "overrides": []
       }
@@ -170,15 +170,15 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
       "targets": [
         {
-          "expr": "rate(process_cpu_seconds_total[5m])",
-          "legendFormat": "cpu cores",
+          "expr": "last_over_time(process_cpu_seconds_total[30m])",
+          "legendFormat": "cpu seconds (cumulative)",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "custom": { "fillOpacity": 10, "showPoints": "never" }
+          "unit": "s",
+          "custom": { "fillOpacity": 10, "showPoints": "always" }
         },
         "overrides": []
       }
@@ -191,7 +191,7 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
       "targets": [
         {
-          "expr": "studentia_build_info",
+          "expr": "last_over_time(studentia_build_info[30m])",
           "legendFormat": "up",
           "refId": "A"
         }
@@ -227,10 +227,10 @@
       }
     ]
   },
-  "time": { "from": "now-1h", "to": "now" },
+  "time": { "from": "now-3h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
   "title": "Studentia Backend",
   "uid": "studentia-backend",
-  "version": 3
+  "version": 4
 }
