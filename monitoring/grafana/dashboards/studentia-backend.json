@@ -163,11 +163,32 @@
       }
     },
     {
+      "type": "timeseries",
+      "title": "Process CPU",
+      "id": 9,
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "targets": [
+        {
+          "expr": "rate(process_cpu_seconds_total[5m])",
+          "legendFormat": "cpu cores",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "fillOpacity": 10, "showPoints": "never" }
+        },
+        "overrides": []
+      }
+    },
+    {
       "type": "stat",
       "title": "Build info",
       "id": 8,
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
       "targets": [
         {
           "expr": "studentia_build_info",
@@ -211,5 +232,5 @@
   "timezone": "browser",
   "title": "Studentia Backend",
   "uid": "studentia-backend",
-  "version": 2
+  "version": 3
 }
