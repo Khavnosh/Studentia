@@ -2,13 +2,12 @@ import { api } from './api'
 import type { ChatMessage } from '../types'
 
 /**
- * Sends a chat message. The backend runs the RAG pipeline:
- * request → Gemini embed → similarity search (PGVector) → AI query → response.
+ * Sends a chat message scoped to one note. The backend answers from that note only.
  */
-export async function sendChatMessage(message: string): Promise<string> {
+export async function sendChatMessage(message: string, noteId: string): Promise<string> {
   const { reply } = await api<{ reply: string }>('/chat', {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, noteId }),
   })
   return reply
 }

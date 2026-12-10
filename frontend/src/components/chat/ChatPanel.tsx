@@ -4,7 +4,7 @@ import { chatTextToHtml } from '../../lib/richText'
 import type { ChatMessage } from '../../types'
 import { Button } from '../common/Button'
 
-export function ChatPanel({ noteContext }: { noteContext: string }) {
+export function ChatPanel({ noteId }: { noteId: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -20,9 +20,7 @@ export function ChatPanel({ noteContext }: { noteContext: string }) {
     setSending(true)
 
     try {
-      const reply = await sendChatMessage(
-        noteContext ? `${text}\n\nContext:\n${noteContext}` : text,
-      )
+      const reply = await sendChatMessage(text, noteId)
       setMessages((prev) => [...prev, createChatMessage('assistant', reply)])
     } catch {
       setMessages((prev) => [

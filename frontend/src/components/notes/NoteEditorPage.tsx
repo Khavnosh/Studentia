@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useNotes } from '../../context/NotesContext'
 import { exportNoteAsMarkdown, getNote } from '../../services/notes'
-import { htmlToPlainText } from '../../lib/richText'
 import type { Note } from '../../types'
 import { Button } from '../common/Button'
 import { RichTextEditor } from '../common/RichTextEditor'
@@ -169,7 +168,7 @@ export function NoteEditorPage() {
         </div>
       </div>
 
-      <ChatPanel noteContext={htmlToPlainText(content)} />
+      <ChatPanel noteId={note.id} />
     </div>
   )
 }
